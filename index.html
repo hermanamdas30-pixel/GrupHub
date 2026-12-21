@@ -35,27 +35,41 @@ nav button{flex:1;border:0;background:none;padding:10px 0;font-size:.78rem;curso
 <main id="main"></main><nav id="nav"></nav>
 <section id="chat" hidden><div class="ch"><button class="btn o" id="back" aria-label="Kembali">←</button><div><b id="ct"></b><div class="meta">Sembang grup</div></div></div><div id="msgs"></div><div class="send"><input id="mi" maxlength="300" placeholder="Tulis mesej…"><button class="btn" id="mb">Hantar</button></div></section>
 <div id="sheet" hidden><div class="box" id="box"></div></div><div id="toast" hidden></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+/* ISI DUA NILAI INI */
+const CONFIG={url:"https://xbujrceyeahvusbjllag.supabase.co",key:"sb_publishable_K-q8_WH_wHhzGKhTyt54fA_kQlTFPve"};
+</script>
 <script>
 (()=>{
-if(!CONFIG.firebase.apiKey){window.claude={use:async()=>null};setTimeout(()=>toast("Isi config.js dahulu (lihat PANDUAN)"),500);return}
-firebase.initializeApp(CONFIG.firebase);const auth=firebase.auth(),fs=firebase.firestore();
-const ready=new Promise(r=>{const stop=auth.onAuthStateChanged(u=>{stop();r(u)})});
-const id=()=>auth.currentUser.uid,owner=()=>id()===CONFIG.ownerUid;
-const user={id:async()=>id(),isOwner:async()=>owner(),canEdit:async()=>owner()||!!(await fs.doc("roles/"+id()).get()).data()?.admin};
-const assets={upload:async f=>{const d=new FormData();d.append("file",f);d.append("upload_preset",CONFIG.cloudinary.preset);
- const r=await fetch("https://api.cloudinary.com/v1_1/"+CONFIG.cloudinary.cloud+"/auto/upload",{method:"POST",body:d});if(!r.ok)throw 0;return{url:(await r.json()).secure_url}}};
-const online={presence:async({uid})=>{const beat=()=>fs.doc("online/"+uid).set({uid,ts:Date.now()}).catch(()=>{});beat();setInterval(()=>document.hidden||beat(),60000)},
- onPeers(f){let a=[];const go=()=>f({peers:a.filter(x=>Date.now()-x.ts<150000).map(x=>({presence:x}))});fs.collection("online").onSnapshot(s=>{a=s.docs.map(d=>d.data());go()});setInterval(go,30000)}};
-window.claude={use:async n=>{const u=await ready;return n==="db"?fs:n==="room"?online:n==="user"?u&&user:n==="assets"?u&&assets:null}};
-const fail=e=>toast("Gagal: "+(e.code||"cuba lagi"));
-function form(){const m=h("input",{type:"email",placeholder:"E-mel"}),p=h("input",{type:"password",placeholder:"Kata laluan (6+)"});
- const go=f=>f().then(()=>location.reload()).catch(fail);
- sheet(h("h3",{text:"Masuk / Daftar"}),m,p,h("div",{class:"act"},btn("Log masuk",()=>go(()=>auth.signInWithEmailAndPassword(m.value,p.value))),btn("Daftar",()=>go(()=>auth.createUserWithEmailAndPassword(m.value,p.value)),1),btn("Google",()=>go(()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())),1)))}
-ready.then(u=>{const b=document.createElement("button");b.className="btn o";b.textContent=u?"Keluar":"Log masuk";b.onclick=u?()=>auth.signOut().then(()=>location.reload()):form;document.querySelector("header").append(b)});
+if(!CONFIG.url||!CONFIG.key){window.claude={use:async()=>null};setTimeout(()=>toast("Isi url dan key Supabase dahulu"),500);return}
+CONFIG.url=CONFIG.url.replace(/\/+$/,"");
+const sb=supabase.createClient(CONFIG.url,CONFIG.key);let me=null;
+const ready=sb.auth.getSession().then(r=>me=r.data.session?.user.id||null);
+const ok=r=>{if(r.error)throw r.error;return r.data};
+const subs=new Set();let live=false;
+function listen(){if(live)return;live=true;sb.channel("db").on("postgres_changes",{event:"*",schema:"public",table:"docs"},e=>{const c=e.new?.col||e.old?.col;subs.forEach(s=>s.col===c&&s.load())}).subscribe()}
+const query=(col,o={})=>({
+ orderBy:(f,d)=>query(col,{...o,order:[f,d]}),limit:n=>query(col,{...o,limit:n}),where:(f,_,v)=>query(col,{...o,where:[f,v]}),
+ onSnapshot(cb,bad){let n=0;const s={col,load:async()=>{const k=++n;let q=sb.from("docs").select("id,data").eq("col",col);
+   if(o.where)q=q.eq("data->>"+o.where[0],o.where[1]);if(o.order)q=q.order("data->"+o.order[0],{ascending:o.order[1]!=="desc"});if(o.limit)q=q.limit(o.limit);
+   const{data,error}=await q;if(k!==n)return;if(error)return bad&&bad(error);cb({docs:data.map(r=>({id:r.id,data:()=>r.data}))})}};
+  subs.add(s);listen();s.load();return()=>{n++;subs.delete(s)}}});
+const db={collection:query,doc(path){const[col,id]=path.split("/");return{
+ get:async()=>{const d=ok(await sb.from("docs").select("data").match({col,id}).maybeSingle());return{exists:!!d,data:()=>d?.data,metadata:{fromCache:false}}},
+ set:async data=>{ok(await sb.from("docs").upsert({col,id,data}))},
+ delete:async()=>{if(!ok(await sb.from("docs").delete().match({col,id}).select()).length)throw 0}}}};
+const rpc=async f=>ok(await sb.rpc(f))===true;
+const user={id:async()=>me,isOwner:()=>rpc("is_boss"),canEdit:()=>rpc("is_staff")};
+const assets={upload:async f=>{const p=me+"/"+Date.now()+"."+f.name.split(".").pop().replace(/\W/g,""),b=sb.storage.from("media");ok(await b.upload(p,f));return{url:b.getPublicUrl(p).data.publicUrl}}};
+let peers=()=>{},mine=null,up=false;const ch=sb.channel("online");
+ch.on("presence",{event:"sync"},()=>peers({peers:Object.values(ch.presenceState()).flat().map(p=>({presence:p}))}));
+const room={onPeers(f){peers=f;ch.subscribe(s=>{if(s==="SUBSCRIBED"){up=true;mine&&ch.track(mine)}})},presence:async p=>{mine=p;up&&ch.track(p)}};
+window.claude={use:async n=>{await ready;return n==="db"?db:n==="room"?room:n==="user"?me&&user:n==="assets"?me&&assets:null}};
+const done=r=>{if(r.error)return toast(r.error.message);if(r.data.session===null)return toast("Semak e-mel untuk pengesahan");location.reload()};
+function form(){const m=h("input",{type:"email",placeholder:"E-mel"}),p=h("input",{type:"password",placeholder:"Kata laluan (6+)"}),v=()=>({email:m.value.trim(),password:p.value});
+ sheet(h("h3",{text:"Masuk / Daftar"}),m,p,h("div",{class:"act"},btn("Log masuk",async()=>done(await sb.auth.signInWithPassword(v()))),btn("Daftar",async()=>done(await sb.auth.signUp(v())),1)))}
+ready.then(()=>{const b=document.createElement("button");b.className="btn o";b.textContent=me?"Keluar":"Log masuk";b.onclick=me?async()=>{await sb.auth.signOut();location.reload()}:form;document.querySelector("header").append(b)});
 })();
 </script>
 <script>
@@ -91,7 +105,7 @@ const q=h("input",{type:"search",placeholder:"🔍 Cari grup…"}),cats=h("div",
 q.oninput=()=>drawGroups();
 function card(p){
  let sure=false;const del=btn("Padam",async()=>{if(!sure){sure=true;del.textContent="Pasti padam?";return}await write(()=>db.doc("posts/"+p.id).delete())},1);
- const safe=String(p.url||"").startsWith("https://res.cloudinary.com/");
+ const safe=String(p.url||"").startsWith(CONFIG.url+"/storage/");
  return h("div",{class:"card"},row(p.by),h("h3",{text:p.title||"Hantaran"}),h("div",{class:"meta",text:(p.cat||"Komuniti")+" · "+new Date(p.ts).toLocaleDateString("ms-MY")}),h("p",{text:p.text||""}),
   safe&&(p.type==="v"?h("video",{src:p.url,controls:"",playsinline:"",preload:"metadata"}):h("img",{src:p.url,alt:p.title||"Gambar"})),
   h("div",{class:"act"},btn("💬 Sembang",()=>openChat(p)),/^https:\/\//.test(p.link||"")&&h("a",{class:"btn o",href:p.link,target:"_blank",rel:"noopener noreferrer",text:"Sertai ↗"}),
@@ -164,5 +178,5 @@ go("grup");
  if(me){const ref=db.doc("people/"+me),s=await ref.get();if(!s.exists&&!s.metadata?.fromCache)await write(()=>ref.set({name:"Ahli-"+me.slice(-4),bio:""}));
   if(boss){const b=db.doc("roles/"+me),r=await b.get();if(!r.data()?.boss)await write(()=>b.set({...(r.data()||{}),boss:true}))}}
  room=await claude.use("room");if(room){room.onPeers(({peers})=>{on=new Set(peers.map(p=>p.presence?.uid).filter(Boolean));draw()});if(me)room.presence({uid:me}).catch(()=>{})}
-}catch(e){toast("Sambungan gagal. Muat semula halaman.")}})();
+}catch(e){db=null;err="Gagal: "+(e.message||e.code||e);go(tab)}})();
 </script></body></html>
