@@ -30,6 +30,7 @@ nav button{flex:1;border:0;background:none;padding:10px 0;font-size:.78rem;curso
 .bb.me{align-self:flex-end;background:var(--ac);color:var(--on);border-radius:16px 4px 16px 16px}.bb small{display:block;opacity:.75;font-size:.72rem}
 #sheet{background:#0008;display:flex;align-items:flex-end;justify-content:center}.box{width:100%;max-width:640px;max-height:88%;overflow:auto;margin:0;border-radius:20px 20px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:20px;z-index:9;width:max-content;max-width:90%}
+.hd{display:flex;gap:6px;align-items:center}.hd .btn{padding:6px 10px}.pl{white-space:pre-line}#sheet.mid{align-items:center;padding:16px}#sheet.mid .box{border-radius:20px}
 </style></head><body>
 <header><b class="logo">Grup<span>Hub</span></b><span class="meta" id="onl"></span></header>
 <main id="main"></main><nav id="nav"></nav>
@@ -69,7 +70,7 @@ window.claude={use:async n=>{await ready;return n==="db"?db:n==="room"?room:n===
 const done=r=>{if(r.error)return toast(r.error.message);if(r.data.session===null)return toast("Semak e-mel untuk pengesahan");location.reload()};
 function form(){const m=h("input",{type:"email",placeholder:"E-mel"}),p=h("input",{type:"password",placeholder:"Kata laluan (6+)"}),v=()=>({email:m.value.trim(),password:p.value});
  sheet(h("h3",{text:"Masuk / Daftar"}),m,p,h("div",{class:"act"},btn("Log masuk",async()=>done(await sb.auth.signInWithPassword(v()))),btn("Daftar",async()=>done(await sb.auth.signUp(v())),1)))}
-ready.then(()=>{const b=document.createElement("button");b.className="btn o";b.textContent=me?"Keluar":"Log masuk";b.onclick=me?async()=>{await sb.auth.signOut();location.reload()}:form;document.querySelector("header").append(b)});
+window.authReady=ready.then(()=>({me,form,out:async()=>{await sb.auth.signOut();location.reload()},pass:p=>sb.auth.updateUser({password:p})}));
 })();
 </script>
 <script>
@@ -133,20 +134,20 @@ const found=s=>Object.keys(P).filter(id=>name(id).toLowerCase().includes(s.trim(
 const drawPeople=()=>alist.replaceChildren(...found(aq.value).map(id=>row(id)));aq.oninput=drawPeople;
 
 /* arahan */
-const C=[["🔇 Senyap","muted",true],["🔊 Buka senyap","muted",false],["⚠️ Amaran","warn",1],["✔️ Sahkan","ok",true],["✖️ Buang sah","ok",false],["🧹 Padam hantaran","wipe"],["⛔ Sekat","banned",true,1],["✅ Buka sekat","banned",false,1],["⭐ Beri VIP","vip",true,1],["➖ Buang VIP","vip",false,1],["🛡 Tag Mod","mod",true,1],["➖ Buang Mod","mod",false,1],["🏷 Gelaran","title",null,1],["♻️ Reset ahli","reset",null,1],["👑 Lantik Admin","admin",true,1],["➖ Buang Admin","admin",false,1],["📢 Pengumuman","news",null,1]];
+const C=[["🔇 Senyap","muted",true],["🔊 Buka senyap","muted",false],["⚠️ Amaran","warn",1],["✔️ Sahkan","ok",true],["✖️ Buang sah","ok",false],["🧹 Padam hantaran","wipe"],["⛔ Sekat","banned",true,1],["✅ Buka sekat","banned",false,1],["⭐ Beri VIP","vip",true,1],["➖ Buang VIP","vip",false,1],["🛡 Tag Mod","mod",true,1],["➖ Buang Mod","mod",false,1],["🏷 Gelaran","title",null,1],["♻️ Reset ahli","reset",null,1],["👑 Lantik Admin","admin",true,1],["➖ Buang Admin","admin",false,1],["📢 Pengumuman","news",null,1],["🆕 Tulis update","upd",null,1]];
 let sel=null,target=null;
-const chips=h("div",{class:"sl"}),find=h("input",{type:"search",placeholder:"🔍 Cari username…"}),slide=h("div",{class:"sl"}),extra=h("input",{maxlength:"100"}),info=h("p",{class:"meta"}),rbox=h("div");
+const chips=h("div",{class:"sl"}),find=h("input",{type:"search",placeholder:"🔍 Cari username…"}),slide=h("div",{class:"sl"}),extra=h("input",{maxlength:"500"}),info=h("p",{class:"meta"}),rbox=h("div");
 const run=btn("Jalankan",async()=>{
- if(!staff||!sel)return toast("Pilih arahan");const[label,k,v]=sel,id=k==="news"?me:target;
- if(!id)return toast("Pilih username");if(k!=="news"&&R[id]?.boss)return toast("Pengasas dilindungi");
+ if(!staff||!sel)return toast("Pilih arahan");const[label,k,v]=sel,id=all(k)?me:target;
+ if(!id)return toast("Pilih username");if(!all(k)&&R[id]?.boss)return toast("Pengasas dilindungi");
  if(k==="wipe"){for(const p of posts.filter(p=>p.by===id))if(!await write(()=>db.doc("posts/"+p.id).delete()))return}
  else{const r={...(R[id]||{})};if(k==="reset")for(const f in r)delete r[f];else r[k]=k==="warn"?(r.warn||0)+1:v===null?extra.value.trim():v;if(!await write(()=>db.doc("roles/"+id).set(r)))return}
  toast(label+" selesai");extra.value=""});
 function drawCmd(){
  chips.replaceChildren(...C.filter(c=>boss||!c[3]).map(c=>btn(c[0],()=>{sel=c;drawCmd()},sel!==c)));
  slide.replaceChildren(...found(find.value).map(id=>btn(name(id)+(on.has(id)?" 🟢":""),()=>{target=id;drawCmd()},target!==id)));
- const k=sel?.[1];find.hidden=slide.hidden=k==="news";extra.hidden=!(k==="news"||k==="title");extra.placeholder=k==="news"?"Teks pengumuman":"Nama gelaran";
- info.textContent=sel?sel[0]+(k==="news"?"":" → "+(target?name(target):"pilih username")):"Pilih arahan, kemudian slide atau cari username.";
+ const k=sel?.[1];find.hidden=slide.hidden=all(k);extra.hidden=!(all(k)||k==="title");extra.placeholder=all(k)?"Tulis teks di sini":"Nama gelaran";
+ info.textContent=sel?sel[0]+(all(k)?"":" → "+(target?name(target):"pilih username")):"Pilih arahan, kemudian slide atau cari username.";
  const open=posts.filter(p=>reps.some(r=>(r.posts||[]).includes(p.id)));rbox.replaceChildren(h("h3",{text:"⚑ Laporan ("+open.length+")"}),...open.map(p=>h("div",{class:"card"},h("b",{text:p.title||"Hantaran"}),h("div",{class:"act"},btn("Lihat",()=>openChat(p),1),btn("Padam grup",()=>write(()=>db.doc("posts/"+p.id).delete()))))))}
 find.oninput=drawCmd;
 
@@ -158,6 +159,7 @@ const keep=btn("Simpan profil",async()=>{const n=nm.value.trim();if(n.length<3)r
 const drawMe=()=>mine.replaceChildren(row(me),h("div",{class:"meta",text:posts.filter(p=>p.by===me).length+" grup · "+(R[me]?.warn||0)+" amaran"+(staff&&!boss?" · Admin":"")}));
 
 const PAGES={grup:["🏠","Grup",[q,cats,news,list,none],drawGroups],ahli:["👥","Ahli",[aq,alist],drawPeople],baru:["➕","Hantar"],arahan:["⚡","Arahan",[chips,find,slide,extra,info,run,rbox],drawCmd],profil:["👤","Profil",[mine,nm,bio,keep],drawMe]};
+function all(k){return k==="news"||k==="upd"}
 function draw(){$("#onl").textContent=on.size?"🟢 "+on.size+" online":"";if(db&&(me||tab==="grup"))PAGES[tab][3]();if(cur)drawMsgs()}
 function nav(){$("#nav").replaceChildren(...Object.entries(PAGES).filter(([k])=>k!=="arahan"||staff).map(([k,[i,t]])=>h("button",{class:k===tab?"on":"",onclick:()=>go(k)},h("div",{text:i}),t)))}
 function go(k){
@@ -179,4 +181,31 @@ go("grup");
   if(boss){const b=db.doc("roles/"+me),r=await b.get();if(!r.data()?.boss)await write(()=>b.set({...(r.data()||{}),boss:true}))}}
  room=await claude.use("room");if(room){room.onPeers(({peers})=>{on=new Set(peers.map(p=>p.presence?.uid).filter(Boolean));draw()});if(me)room.presence({uid:me}).catch(()=>{})}
 }catch(e){db=null;err="Gagal: "+(e.message||e.code||e);go(tab)}})();
-</script></body></html>
+</script><script>
+/* v3: popup berita dan tetapan */
+const VER="3",BARU="• Popup berita, boleh dibuka semula dengan 📰\n• Tetapan ⚙️: tema, saiz tulisan, kata laluan\n• Butang Keluar kini dalam Tetapan";
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem("gh."+k);localStorage.setItem("gh."+k,v)}catch(e){}return null};
+const bossDoc=()=>Object.values(R).find(r=>r.boss)||{},newsKey=()=>[VER,bossDoc().news||"",bossDoc().upd||""].join("|");
+const sheet0=sheet;sheet=(...k)=>{$("#sheet").classList.remove("mid");sheet0(...k)};
+function popup(){const b=bossDoc();pref("seen",newsKey());
+ sheet(h("h3",{text:"📰 Berita GrupHub"}),h("div",{class:"card"},h("b",{text:"📢 Pengumuman"}),h("p",{class:"pl",text:b.news||"Tiada pengumuman buat masa ini."})),
+  h("div",{class:"card"},h("b",{text:"🆕 Update terbaru"}),h("p",{class:"pl",text:(b.upd?b.upd+"\n\n":"")+BARU})));
+ $("#sheet").classList.add("mid")}
+function look(){const t=pref("tema"),r=document.documentElement,n=+pref("saiz")||15;
+ if(t==="light"||t==="dark")r.setAttribute("data-theme",t);else r.removeAttribute("data-theme");
+ r.style.fontSize=n*16/15+"px";document.body.style.fontSize=n+"px"}
+let akaun=null;
+function tetapan(){
+ const pick=(k,def,list)=>h("div",{class:"act"},list.map(([t,v])=>btn(t,()=>{pref(k,v);look();tetapan()},(pref(k)||def)!==v)));
+ const pw=h("input",{type:"password",placeholder:"Kata laluan baharu (6+)"});
+ sheet(h("h3",{text:"⚙️ Tetapan"}),h("b",{text:"Tema"}),pick("tema","auto",[["Auto","auto"],["Cerah","light"],["Gelap","dark"]]),
+  h("p",{}),h("b",{text:"Saiz tulisan"}),pick("saiz","15",[["Kecil","14"],["Biasa","15"],["Besar","17"]]),
+  h("p",{}),h("b",{text:"Popup berita semasa buka"}),pick("popup","on",[["Hidup","on"],["Mati","off"]]),
+  h("p",{}),h("b",{text:"Akaun"}),...(akaun?.me?[pw,h("div",{class:"act"},btn("Tukar kata laluan",async()=>{if(pw.value.length<6)return toast("Minimum 6 aksara");const r=await akaun.pass(pw.value);if(r.error)return toast(r.error.message);pw.value="";toast("Kata laluan ditukar")}),btn("Profil",()=>{shut();go("profil")},1),btn("Keluar",akaun.out,1))]:[h("div",{class:"act"},btn("Log masuk",()=>akaun?.form()))]))}
+const hd=h("div",{class:"hd"},$("#onl"),h("button",{class:"btn o",text:"📰","aria-label":"Berita",onclick:popup}),h("button",{class:"btn o",text:"⚙️","aria-label":"Tetapan",onclick:tetapan}));
+$("header").append(hd);look();
+window.authReady&&window.authReady.then(a=>{akaun=a;if(!a.me)hd.append(btn("Log masuk",a.form))});
+let cuba=0;const tunggu=setInterval(()=>{if(!Object.keys(R).length&&++cuba<12)return;clearInterval(tunggu);
+ if(pref("popup")!=="off"&&pref("seen")!==newsKey()&&$("#sheet").hidden!==false&&$("#chat").hidden!==false)popup()},300);
+</script>
+</body></html>
