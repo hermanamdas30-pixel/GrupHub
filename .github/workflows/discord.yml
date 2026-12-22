@@ -19,5 +19,5 @@ jobs:
           else
             URL="https://$OWNER.github.io/$REPO/"
           fi
-          jq -n --arg m "$MSG" --arg u "$URL" '{content: ("📢 GrupHub dah dikemas kini!\n" + $m[0:1500] + "\n" + $u), allowed_mentions: {parse: []}}' |
+          jq -n --arg m "$MSG" --arg u "$URL" '{content: ("@everyone 📢 GrupHub dah dikemas kini!\n" + $m[0:1500] + "\n" + $u), allowed_mentions: {parse: []}}' |
           curl -f -H "Content-Type: application/json" -d @- "$WEBHOOK"
