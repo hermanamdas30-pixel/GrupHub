@@ -1,0 +1,16 @@
+name: Umum ke Discord
+on:
+  push:
+    branches: [main]
+
+jobs:
+  umum:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hantar mesej
+        env:
+          WEBHOOK: "https://discord.com/api/webhooks/1584966832945897616/Pk-lg2GheMuZuIUvvFCznJmid9UJtxe1nEXtIvq3b20v2A9EqK6sQmGzG6AmW9OB35lt"
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          jq -n --arg m "$MSG" '{content: ("📢 Website dah dikemas kini!\n" + $m[0:1500] + "\nhttps://websiteanda.com"), allowed_mentions: {parse: []}}' |
+          curl -f -H "Content-Type: application/json" -d @- "$WEBHOOK"
