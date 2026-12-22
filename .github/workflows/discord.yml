@@ -9,8 +9,15 @@ jobs:
     steps:
       - name: Hantar mesej
         env:
-          WEBHOOK: "https://discord.com/api/webhooks/1584966832945897616/Pk-lg2GheMuZuIUvvFCznJmid9UJtxe1nEXtIvq3b20v2A9EqK6sQmGzG6AmW9OB35lt"
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           MSG: ${{ github.event.head_commit.message }}
         run: |
-          jq -n --arg m "$MSG" '{content: ("📢 Website dah dikemas kini!\n" + $m[0:1500] + "\nhttps://websiteanda.com"), allowed_mentions: {parse: []}}' |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          REPO="${GITHUB_REPOSITORY#*/}"
+          if [[ "${REPO,,}" == "$OWNER.github.io" ]]; then
+            URL="https://$OWNER.github.io/"
+          else
+            URL="https://$OWNER.github.io/$REPO/"
+          fi
+          jq -n --arg m "$MSG" --arg u "$URL" '{content: ("📢 Website dah dikemas kini!\n" + $m[0:1500] + "\n" + $u), allowed_mentions: {parse: []}}' |
           curl -f -H "Content-Type: application/json" -d @- "$WEBHOOK"
