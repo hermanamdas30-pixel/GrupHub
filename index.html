@@ -83,7 +83,7 @@ const name=id=>String(P[id]?.name||"Ahli").slice(0,24),uid=()=>Date.now().toStri
 const rank=id=>{const r=R[id]||{};return[r.boss&&"👑 Pengasas",r.admin&&"🛠 Admin",r.mod&&"🛡 Mod",r.vip&&"⭐ VIP",r.ok&&"✔️ Sah",r.title&&"🏷 "+r.title,r.muted&&"🔇",r.banned&&"⛔"].filter(Boolean).join(" · ")||"Ahli"};
 const can=()=>me&&!R[me]?.muted&&!R[me]?.banned;
 const write=async f=>{try{await f();return true}catch(e){toast("Tidak berjaya. Anda mungkin disekat.");return false}};
-const row=(id,click)=>h("div",{class:"pr",onclick:click||(()=>sheet(row(id,()=>{}),h("p",{text:P[id]?.bio||"Belum ada bio."})))},h("div",{class:"av",text:name(id)[0].toUpperCase()}),h("div",{},h("b",{text:name(id)+(on.has(id)?" 🟢":"")}),h("div",{class:"meta",text:rank(id)})));
+let row=(id,click)=>h("div",{class:"pr",onclick:click||(()=>sheet(row(id,()=>{}),h("p",{text:P[id]?.bio||"Belum ada bio."})))},h("div",{class:"av",text:name(id)[0].toUpperCase()}),h("div",{},h("b",{text:name(id)+(on.has(id)?" 🟢":"")}),h("div",{class:"meta",text:rank(id)})));
 const shut=()=>$("#sheet").hidden=true;
 function sheet(...k){$("#box").replaceChildren(...k,h("div",{class:"act"},btn("Tutup",shut,1)));$("#sheet").hidden=false}
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")shut()};
@@ -114,8 +114,8 @@ function card(p){
 function drawGroups(){
  cats.replaceChildren(...["Semua",...CAT].map(c=>btn(c,()=>{cat=c;drawGroups()},c!==cat)));
  const n=Object.values(R).find(r=>r.boss)?.news;news.replaceChildren(...(n?[h("div",{class:"card",text:"📢 "+n})]:[]));
- const s=q.value.trim().toLowerCase(),show=posts.filter(p=>(cat==="Semua"||(p.cat||"Komuniti")===cat)&&((p.title||"")+" "+(p.text||"")).toLowerCase().includes(s));
- const els=show.map(p=>{const k=[name(p.by),rank(p.by),on.has(p.by),staff,me].join();if(cache[p.id]?.k!==k)cache[p.id]={k,el:card(p)};return cache[p.id].el});
+ const s=q.value.trim().toLowerCase(),show=[...posts].sort((a,b)=>(b.bt||0)-(a.bt||0)).filter(p=>(cat==="Semua"||(p.cat||"Komuniti")===cat)&&((p.title||"")+" "+(p.text||"")).toLowerCase().includes(s));
+ const els=show.map(p=>{const k=[JSON.stringify(P[p.by]),p.bt,name(p.by),rank(p.by),on.has(p.by),staff,me].join();if(cache[p.id]?.k!==k)cache[p.id]={k,el:card(p)};return cache[p.id].el});
  [...list.children].forEach(e=>els.includes(e)||e.remove());els.forEach((e,i)=>list.children[i]!==e&&list.insertBefore(e,list.children[i]||null));
  none.textContent=show.length?"":"Belum ada grup. Tekan ➕ untuk hantar yang pertama."}
 
@@ -155,7 +155,7 @@ find.oninput=drawCmd;
 const nm=h("input",{maxlength:"24",placeholder:"Username"}),bio=h("textarea",{rows:"2",maxlength:"120",placeholder:"Tentang saya"}),mine=h("div",{class:"card"});
 const keep=btn("Simpan profil",async()=>{const n=nm.value.trim();if(n.length<3)return toast("Minimum 3 huruf");
  if(Object.keys(P).some(i=>i!==me&&name(i).toLowerCase()===n.toLowerCase()))return toast("Username sudah digunakan");
- if(await write(()=>db.doc("people/"+me).set({name:n,bio:bio.value.trim()})))toast("Profil disimpan")});
+ if(await write(()=>db.doc("people/"+me).set({...(P[me]||{}),name:n,bio:bio.value.trim()})))toast("Profil disimpan")});
 const drawMe=()=>mine.replaceChildren(row(me),h("div",{class:"meta",text:posts.filter(p=>p.by===me).length+" grup · "+(R[me]?.warn||0)+" amaran"+(staff&&!boss?" · Admin":"")}));
 
 const PAGES={grup:["🏠","Grup",[q,cats,news,list,none],drawGroups],ahli:["👥","Ahli",[aq,alist],drawPeople],baru:["➕","Hantar"],arahan:["⚡","Arahan",[chips,find,slide,extra,info,run,rbox],drawCmd],profil:["👤","Profil",[mine,nm,bio,keep],drawMe]};
@@ -207,5 +207,42 @@ $("header").append(hd);look();
 window.authReady&&window.authReady.then(a=>{akaun=a;if(!a.me)hd.append(btn("Log masuk",a.form))});
 let cuba=0;const tunggu=setInterval(()=>{if(!Object.keys(R).length&&++cuba<12)return;clearInterval(tunggu);
  if(pref("popup")!=="off"&&pref("seen")!==newsKey()&&$("#sheet").hidden!==false&&$("#chat").hidden!==false)popup()},300);
+</script>
+<style>
+.ub{height:64px;border-radius:12px;background-size:cover;background-position:center;margin-bottom:8px}
+.who{display:flex;gap:10px;align-items:center}.who .av{overflow:hidden;flex:none}.av img{width:100%;height:100%;object-fit:cover}
+.tag{display:inline-block;font:600 .7rem system-ui;padding:2px 7px;margin-left:5px;border-radius:99px;border:1px solid currentColor}
+#msgs .bb{border-radius:16px;padding:10px 12px;margin:8px 0;box-shadow:0 1px 4px #0003;overflow-wrap:anywhere}#msgs .bb small{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}#msgs .bb .av{width:24px;height:24px;overflow:hidden;font-size:.7rem}
+.cmp{width:100%;border-collapse:collapse}.cmp td{padding:6px;border-bottom:1px solid #8884}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pacifico&family=Orbitron:wght@700&display=swap">
+<script>
+/* v4: membership, profil, komen, bahasa */
+const PAY_URL=""; /* letak pautan bayaran di sini */
+const vip=id=>!!R[id]?.vip, FONT={Biasa:"inherit",Gaya:"Pacifico,cursive",Futur:"Orbitron,sans-serif",Klasik:"Georgia,serif"};
+const okUrl=u=>String(u||"").startsWith(CONFIG.url+"/storage/")&&!/["\\]/.test(u);
+const avatar=id=>{const u=P[id]?.pic;return h("div",{class:"av"},okUrl(u)&&(vip(id)||!/\.gif/i.test(u))?h("img",{src:u,alt:""}):name(id)[0].toUpperCase())};
+const who=id=>{const r=R[id]||{},n=h("b",{text:name(id)});if(vip(id))n.style.fontFamily=FONT[P[id]?.font]||"inherit";
+ return h("span",{},n,...[r.boss&&"👑 Pengasas",r.admin&&"🛠 Admin",r.mod&&"🛡 Moderator",r.vip&&"⭐ Member",r.ok&&"✔️ Sah",r.title].filter(Boolean).map(t=>h("span",{class:"tag",text:t})),on.has(id)?" 🟢":"")};
+const banner=id=>{const p=P[id]||{},e=h("div",{class:"ub"});e.style.backgroundColor=/^#[0-9a-f]{6}$/i.test(p.color)?p.color:"#5865f2";if(vip(id)&&okUrl(p.banner))e.style.backgroundImage=`url("${p.banner}")`;return e};
+row=(id,click)=>h("div",{class:"pr who",onclick:click||(()=>sheet(banner(id),row(id,()=>{}),h("p",{text:P[id]?.bio||"Belum ada bio."})))},avatar(id),h("div",{},who(id)));
+const save=async x=>{if(await write(()=>db.doc("people/"+me).set({...(P[me]||{}),...x}))){P[me]={...P[me],...x};toast("Disimpan");draw()}};
+const file=(key,label)=>{const i=h("input",{type:"file",accept:vip(me)?"image/*":"image/png,image/jpeg,image/webp"});
+ i.onchange=async()=>{const f=i.files[0];if(!f)return;if(!(vip(me)?/^image\//:/^image\/(png|jpeg)$/).test(f.type))return toast("Ahli biasa: JPG atau PNG sahaja");if(f.size>5*1048576)return toast("Maksimum 5MB");
+  try{save({[key]:(await as.upload(f)).url})}catch(e){toast("Muat naik gagal")}};return h("label",{},h("div",{class:"meta",text:label}),i)};
+function offer(){const t=h("table",{class:"cmp"},[["Perks","Percuma","⭐ Member"],["Boost","1 sehari","Tanpa had"],["Gambar profil","Gambar biasa","GIF & semua gambar"],["Banner","Warna sahaja","Warna, gambar, GIF"],["Font nama","✖","✔"],["Tag Member","✖","✔"],["Harga","RM0","RM3.99"]].map(r=>h("tr",{},r.map(c=>h("td",{text:c})))));
+ sheet(h("h3",{text:"⭐ GrupHub Membership"}),h("p",{text:"Tampil lebih menyerlah dengan RM3.99 sahaja."}),t,h("div",{class:"act"},!me?h("p",{class:"meta",text:"Log masuk untuk membeli."}):vip(me)?h("b",{text:"Anda sudah jadi Member ⭐"}):btn("Beli RM3.99",()=>PAY_URL?open(PAY_URL,"_blank","noopener"):toast("Pembayaran belum dibuka"))))}
+const pro=h("div",{class:"card"});let proK="";PAGES.profil[2].push(pro);
+const me0=PAGES.profil[3];PAGES.profil[3]=()=>{me0();const k=JSON.stringify([P[me],vip(me)]);if(k===proK)return;proK=k;
+ const c=h("input",{type:"color",value:P[me]?.color||"#5865f2"});c.onchange=()=>save({color:c.value});
+ pro.replaceChildren(banner(me),file("pic","Gambar profil"),h("div",{class:"meta",text:"Warna banner"}),c,...(vip(me)?[file("banner","Gambar / GIF banner"),h("div",{class:"meta",text:"Font nama"}),h("div",{class:"act"},Object.keys(FONT).map(f=>btn(f,()=>save({font:f}),P[me]?.font!==f)))]:[]),h("div",{class:"act"},btn("⭐ Membership",offer)))};
+const card0=card;card=p=>{const e=card0(p);if(me&&p.by===me)e.querySelector(".act:last-child").append(btn("🚀 Boost",async()=>{const d=new Date().toDateString();if(!vip(me)&&P[me]?.boost===d)return offer();
+  if(await write(()=>db.doc("posts/"+p.id).set({...p,bt:Date.now()}))){if(!vip(me))await save({boost:d});toast("Di-boost 🚀")}},1));return e};
+const msgs0=drawMsgs;drawMsgs=()=>{msgs0();if(msgs.length)[...$("#msgs").children].forEach((e,i)=>{const x=msgs[i],t=e.querySelector("small");t.replaceChildren(avatar(x.by),who(x.by),new Date(x.ts).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}))})};
+const EN={"Grup":"Groups","Ahli":"Members","Hantar":"Post","Arahan":"Commands","Profil":"Profile","Semua":"All","Belajar":"Study","Jual beli":"Market","Hiburan":"Fun","Komuniti":"Community","Lain-lain":"Others","Tutup":"Close","Simpan profil":"Save profile","💬 Sembang":"💬 Chat","Padam":"Delete","⚑ Lapor":"⚑ Report","Sertai ↗":"Join ↗","Log masuk":"Log in","Daftar":"Sign up","⚙️ Tetapan":"⚙️ Settings","Tema":"Theme","Cerah":"Light","Gelap":"Dark","Saiz tulisan":"Text size","Kecil":"Small","Biasa":"Normal","Besar":"Large","Akaun":"Account","Hidup":"On","Mati":"Off","Keluar":"Log out","Tukar kata laluan":"Change password","Hantar grup":"Post a group","Gambar profil":"Profile picture","Warna banner":"Banner colour","Font nama":"Name font","Gambar / GIF banner":"Banner image / GIF","Beli RM3.99":"Buy RM3.99","🔍 Cari grup…":"🔍 Search groups…","🔍 Cari username…":"🔍 Search username…","Tulis mesej…":"Write a message…","Tentang saya":"About me"};
+if(pref("bahasa")==="en"){const tr=()=>{document.querySelectorAll("button,h3,b,.meta,#nav button").forEach(e=>e.childNodes.forEach(n=>{if(n.nodeType===3&&EN[n.data]&&!e.closest(".who,#msgs"))n.data=EN[n.data]}));document.querySelectorAll("[placeholder]").forEach(e=>EN[e.placeholder]&&(e.placeholder=EN[e.placeholder]))};new MutationObserver(tr).observe(document.body,{childList:true,subtree:true});tr()}
+const set0=tetapan;tetapan=()=>{set0();$("#box").prepend(h("b",{text:"Bahasa / Language"}),h("div",{class:"act"},[["Melayu","ms"],["English","en"]].map(([t,v])=>btn(t,()=>{pref("bahasa",v);location.reload()},(pref("bahasa")||"ms")!==v))))};
+$("header .hd").children[$("header .hd").children.length-1].onclick=tetapan;
+$("header .hd").append(h("button",{class:"btn o",text:"⭐","aria-label":"Membership",onclick:offer}));
 </script>
 </body></html>
