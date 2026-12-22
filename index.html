@@ -1,96 +1,211 @@
-/* GrupHub v4: bahasa, Discord, rupa lebih kemas */
+<!DOCTYPE html>
+<html lang="ms"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GrupHub – Kongsi &amp; Cari Grup</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f4fd;--fg:#1d1633;--mu:#655d80;--card:#fff;--line:#e6e1f6;--ac:#6d3cf0;--ac2:#e8621f;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#110d1f;--fg:#f2efff;--mu:#ada5c8;--card:#1b1530;--line:#2e2650;--ac:#9b7bff;--ac2:#ff9a66;--on:#110d1f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#110d1f;--fg:#f2efff;--mu:#ada5c8;--card:#1b1530;--line:#2e2650;--ac:#9b7bff;--ac2:#ff9a66;--on:#110d1f;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif;padding-bottom:80px}
+header,main{max-width:640px;margin:auto;padding:0 14px}header{display:flex;justify-content:space-between;align-items:center;padding-top:14px;padding-bottom:10px}
+.logo{font-size:1.3rem}.logo span{color:var(--ac)}.meta{font-size:.8rem;color:var(--mu)}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea,select{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin-bottom:10px}
+.btn{border:1px solid var(--ac);border-radius:12px;padding:9px 16px;font-weight:700;background:var(--ac);color:var(--on);cursor:pointer;text-decoration:none}
+.btn.o{background:none;color:var(--fg);border-color:var(--line)}
+.card,.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;overflow-wrap:anywhere}
+.card h3{margin:8px 0 2px;font-size:1.05rem}.card p{margin:4px 0;color:var(--mu)}
+.card img,.card video{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:12px;margin:8px 0}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pr{display:flex;gap:10px;align-items:center;padding:6px 0;cursor:pointer}.av{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#6d3cf0,#ff7a3d)}
+.sl{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}.sl>*{flex:none}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;background:none;padding:10px 0;font-size:.78rem;cursor:pointer}nav .on{color:var(--ac);font-weight:800}
+#chat,#sheet{position:fixed;inset:0;z-index:5}
+#chat{display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.ch,.send{display:flex;gap:10px;align-items:center;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}.send input{margin:0}
+#msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.bb{max-width:82%;align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:7px 12px;overflow-wrap:anywhere}
+.bb.me{align-self:flex-end;background:var(--ac);color:var(--on);border-radius:16px 4px 16px 16px}.bb small{display:block;opacity:.75;font-size:.72rem}
+#sheet{background:#0008;display:flex;align-items:flex-end;justify-content:center}.box{width:100%;max-width:640px;max-height:88%;overflow:auto;margin:0;border-radius:20px 20px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:20px;z-index:9;width:max-content;max-width:90%}
+.hd{display:flex;gap:6px;align-items:center}.hd .btn{padding:6px 10px}.pl{white-space:pre-line}#sheet.mid{align-items:center;padding:16px}#sheet.mid .box{border-radius:20px}
+</style></head><body>
+<header><b class="logo">Grup<span>Hub</span></b><span class="meta" id="onl"></span></header>
+<main id="main"></main><nav id="nav"></nav>
+<section id="chat" hidden><div class="ch"><button class="btn o" id="back" aria-label="Kembali">←</button><div><b id="ct"></b><div class="meta">Sembang grup</div></div></div><div id="msgs"></div><div class="send"><input id="mi" maxlength="300" placeholder="Tulis mesej…"><button class="btn" id="mb">Hantar</button></div></section>
+<div id="sheet" hidden><div class="box" id="box"></div></div><div id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+/* ISI DUA NILAI INI */
+const CONFIG={url:"https://xbujrceyeahvusbjllag.supabase.co",key:"sb_publishable_K-q8_WH_wHhzGKhTyt54fA_kQlTFPve"};
+</script>
+<script>
 (()=>{
-const DISCORD="https://discord.gg/A8Sb2CW3fW";
-
-document.head.append(h("style",{text:`
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;background:var(--bg);max-width:668px;border-bottom:1px solid var(--line);margin-bottom:12px}
-.logo{font-weight:800;letter-spacing:-.02em}
-.card,.box{padding:16px}.card h3{margin-top:12px;line-height:1.3}
-.btn{border-radius:10px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.sl .btn{border-radius:99px;padding:6px 14px;min-height:36px;font-weight:600}
-.act .btn{flex:1;white-space:nowrap}
-input:focus-visible,select:focus-visible,textarea:focus-visible,.btn:focus-visible,nav button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-nav button{min-height:58px}
-#box>b{display:block;margin:14px 0 2px}#box>h3{margin:0}#box>p:empty{display:none}
-`}));
-
-const L=["ms","en","id","zh","ta"],lang=Math.max(0,L.indexOf(pref("bahasa")));
-const T=`Grup|Groups|Grup|群组|குழுக்கள்
-Ahli|Members|Anggota|成员|உறுப்பினர்கள்
-Hantar|Send|Kirim|发送|அனுப்பு
-Arahan|Commands|Perintah|指令|கட்டளைகள்
-Profil|Profile|Profil|个人资料|சுயவிவரம்
-Semua|All|Semua|全部|அனைத்தும்
-Gaming|Gaming|Game|游戏|விளையாட்டு
-Belajar|Study|Belajar|学习|கல்வி
-Jual beli|Marketplace|Jual beli|买卖|வாங்க விற்க
-Hiburan|Entertainment|Hiburan|娱乐|பொழுதுபோக்கு
-Komuniti|Community|Komunitas|社区|சமூகம்
-Lain-lain|Others|Lainnya|其他|மற்றவை
-🔍 Cari grup…|🔍 Search groups…|🔍 Cari grup…|🔍 搜索群组…|🔍 குழுக்களைத் தேடு…
-🔍 Cari username…|🔍 Search username…|🔍 Cari username…|🔍 搜索用户名…|🔍 பயனர்பெயரைத் தேடு…
-💬 Sembang|💬 Chat|💬 Obrolan|💬 聊天|💬 அரட்டை
-Sertai ↗|Join ↗|Gabung ↗|加入 ↗|சேர் ↗
-Padam|Delete|Hapus|删除|நீக்கு
-Pasti padam?|Really delete?|Yakin hapus?|确定删除？|நிச்சயமா?
-⚑ Lapor|⚑ Report|⚑ Laporkan|⚑ 举报|⚑ புகார்
-Laporan dihantar|Report sent|Laporan terkirim|举报已发送|புகார் அனுப்பப்பட்டது
-Belum ada grup. Tekan ➕ untuk hantar yang pertama.|No groups yet. Tap ➕ to post the first one.|Belum ada grup. Tekan ➕ untuk mengirim yang pertama.|还没有群组。点击 ➕ 发布第一个。|குழுக்கள் இல்லை. முதல் குழுவைச் சேர்க்க ➕ அழுத்தவும்.
-Sembang grup|Group chat|Obrolan grup|群聊|குழு அரட்டை
-Tulis mesej…|Write a message…|Tulis pesan…|输入消息…|செய்தி எழுதவும்…
-Belum ada mesej. Mulakan sembang!|No messages yet. Start chatting!|Belum ada pesan. Mulai mengobrol!|还没有消息，开始聊天吧！|செய்திகள் இல்லை. அரட்டையைத் தொடங்கவும்!
-Hantar grup|Post a group|Kirim grup|发布群组|குழுவைச் சேர்
-Nama grup|Group name|Nama grup|群组名称|குழுவின் பெயர்
-Penerangan ringkas|Short description|Deskripsi singkat|简短介绍|சுருக்கமான விளக்கம்
-Pautan https:// (pilihan)|https:// link (optional)|Tautan https:// (opsional)|https:// 链接（可选）|https:// இணைப்பு (விருப்பம்)
-Gambar atau video (pilihan)|Image or video (optional)|Gambar atau video (opsional)|图片或视频（可选）|படம் அல்லது காணொளி (விருப்பம்)
-Tutup|Close|Tutup|关闭|மூடு
-Log masuk|Log in|Masuk|登录|உள்நுழை
-Daftar|Sign up|Daftar|注册|பதிவு செய்
-E-mel|Email|Email|电子邮件|மின்னஞ்சல்
-Kata laluan (6+)|Password (6+)|Kata sandi (6+)|密码（至少6位）|கடவுச்சொல் (6+)
-Simpan profil|Save profile|Simpan profil|保存资料|சேமி
-Tentang saya|About me|Tentang saya|关于我|என்னைப் பற்றி
-⚙️ Tetapan|⚙️ Settings|⚙️ Pengaturan|⚙️ 设置|⚙️ அமைப்புகள்
-Bahasa|Language|Bahasa|语言|மொழி
-Tema|Theme|Tema|主题|தீம்
-Auto|Auto|Otomatis|自动|தானியங்கி
-Cerah|Light|Terang|浅色|ஒளி
-Gelap|Dark|Gelap|深色|இருள்
-Saiz tulisan|Text size|Ukuran huruf|字体大小|எழுத்து அளவு
-Kecil|Small|Kecil|小|சிறியது
-Biasa|Normal|Normal|标准|இயல்பு
-Besar|Large|Besar|大|பெரியது
-Popup berita semasa buka|News popup on open|Popup berita saat dibuka|打开时显示新闻|திறக்கும்போது செய்தி
-Hidup|On|Aktif|开|இயக்கு
-Mati|Off|Nonaktif|关|அணை
-Akaun|Account|Akun|账户|கணக்கு
-Tukar kata laluan|Change password|Ubah kata sandi|修改密码|கடவுச்சொல்லை மாற்று
-Keluar|Log out|Keluar|退出|வெளியேறு
-📰 Berita GrupHub|📰 GrupHub News|📰 Berita GrupHub|📰 GrupHub 新闻|📰 GrupHub செய்திகள்
-📢 Pengumuman|📢 Announcement|📢 Pengumuman|📢 公告|📢 அறிவிப்பு
-💬 Sertai Discord|💬 Join our Discord|💬 Gabung Discord|💬 加入 Discord|💬 Discord-இல் சேர்`;
-const D={};if(lang)T.split("\n").forEach(r=>{const a=r.split("|");D[a[0]]=a[lang]});
-
-const tr=s=>{const k=s.trim();if(D[k])return s.replace(k,D[k]);return k.includes(" · ")?s.split(" · ").map(tr).join(" · "):s};
-const skip=".card h3,.card>p:not([class]),.bb span,.pr b,#ct,script,style";
-function walk(n){
- if(n.nodeType===3){if(n.parentElement?.closest(skip))return;const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;return}
- if(n.nodeType!==1||n.matches("script,style"))return;
- /* kekalkan nilai kategori asal dalam pangkalan data */
- if(n.tagName==="OPTION"&&!n.hasAttribute("value"))n.value=n.textContent;
- if(n.placeholder){const v=tr(n.placeholder);if(v!==n.placeholder)n.placeholder=v}
- n.childNodes.forEach(walk)}
-if(lang){document.documentElement.lang=L[lang];walk(document.body);
- new MutationObserver(m=>m.forEach(x=>x.type==="childList"?x.addedNodes.forEach(walk):walk(x.target)))
- .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder"]})}
-
-const asal=tetapan;
-tetapan=()=>{asal();
- const sel=h("select",{"aria-label":"Bahasa"},["Bahasa Melayu","English","Bahasa Indonesia","中文","தமிழ்"].map((t,i)=>h("option",{value:L[i],text:t})));
- sel.value=L[lang];sel.onchange=()=>{pref("bahasa",sel.value);location.reload()};
- const box=$("#box");
- box.children[0].after(h("b",{text:"Bahasa"}),sel);
- box.lastChild.before(h("b",{text:"Discord"}),h("div",{class:"act"},h("a",{class:"btn",href:DISCORD,target:"_blank",rel:"noopener noreferrer",text:"💬 Sertai Discord"})))};
-document.querySelector('[aria-label="Tetapan"]').onclick=tetapan;
+if(!CONFIG.url||!CONFIG.key){window.claude={use:async()=>null};setTimeout(()=>toast("Isi url dan key Supabase dahulu"),500);return}
+CONFIG.url=CONFIG.url.replace(/\/+$/,"");
+const sb=supabase.createClient(CONFIG.url,CONFIG.key);let me=null;
+const ready=sb.auth.getSession().then(r=>me=r.data.session?.user.id||null);
+const ok=r=>{if(r.error)throw r.error;return r.data};
+const subs=new Set();let live=false;
+function listen(){if(live)return;live=true;sb.channel("db").on("postgres_changes",{event:"*",schema:"public",table:"docs"},e=>{const c=e.new?.col||e.old?.col;subs.forEach(s=>s.col===c&&s.load())}).subscribe()}
+const query=(col,o={})=>({
+ orderBy:(f,d)=>query(col,{...o,order:[f,d]}),limit:n=>query(col,{...o,limit:n}),where:(f,_,v)=>query(col,{...o,where:[f,v]}),
+ onSnapshot(cb,bad){let n=0;const s={col,load:async()=>{const k=++n;let q=sb.from("docs").select("id,data").eq("col",col);
+   if(o.where)q=q.eq("data->>"+o.where[0],o.where[1]);if(o.order)q=q.order("data->"+o.order[0],{ascending:o.order[1]!=="desc"});if(o.limit)q=q.limit(o.limit);
+   const{data,error}=await q;if(k!==n)return;if(error)return bad&&bad(error);cb({docs:data.map(r=>({id:r.id,data:()=>r.data}))})}};
+  subs.add(s);listen();s.load();return()=>{n++;subs.delete(s)}}});
+const db={collection:query,doc(path){const[col,id]=path.split("/");return{
+ get:async()=>{const d=ok(await sb.from("docs").select("data").match({col,id}).maybeSingle());return{exists:!!d,data:()=>d?.data,metadata:{fromCache:false}}},
+ set:async data=>{ok(await sb.from("docs").upsert({col,id,data}))},
+ delete:async()=>{if(!ok(await sb.from("docs").delete().match({col,id}).select()).length)throw 0}}}};
+const rpc=async f=>ok(await sb.rpc(f))===true;
+const user={id:async()=>me,isOwner:()=>rpc("is_boss"),canEdit:()=>rpc("is_staff")};
+const assets={upload:async f=>{const p=me+"/"+Date.now()+"."+f.name.split(".").pop().replace(/\W/g,""),b=sb.storage.from("media");ok(await b.upload(p,f));return{url:b.getPublicUrl(p).data.publicUrl}}};
+let peers=()=>{},mine=null,up=false;const ch=sb.channel("online");
+ch.on("presence",{event:"sync"},()=>peers({peers:Object.values(ch.presenceState()).flat().map(p=>({presence:p}))}));
+const room={onPeers(f){peers=f;ch.subscribe(s=>{if(s==="SUBSCRIBED"){up=true;mine&&ch.track(mine)}})},presence:async p=>{mine=p;up&&ch.track(p)}};
+window.claude={use:async n=>{await ready;return n==="db"?db:n==="room"?room:n==="user"?me&&user:n==="assets"?me&&assets:null}};
+const done=r=>{if(r.error)return toast(r.error.message);if(r.data.session===null)return toast("Semak e-mel untuk pengesahan");location.reload()};
+function form(){const m=h("input",{type:"email",placeholder:"E-mel"}),p=h("input",{type:"password",placeholder:"Kata laluan (6+)"}),v=()=>({email:m.value.trim(),password:p.value});
+ sheet(h("h3",{text:"Masuk / Daftar"}),m,p,h("div",{class:"act"},btn("Log masuk",async()=>done(await sb.auth.signInWithPassword(v()))),btn("Daftar",async()=>done(await sb.auth.signUp(v())),1)))}
+window.authReady=ready.then(()=>({me,form,out:async()=>{await sb.auth.signOut();location.reload()},pass:p=>sb.auth.updateUser({password:p})}));
 })();
+</script>
+<script>
+const $=s=>document.querySelector(s),h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(n==="class")e.className=v;else if(n==="text")e.textContent=v;else if(n.startsWith("on"))e[n]=v;else e.setAttribute(n,v)}k.flat().forEach(c=>c&&e.append(c));return e};
+const btn=(text,onclick,o)=>h("button",{class:"btn"+(o?" o":""),text,onclick});
+let db,as,me=null,boss=false,staff=false,tab="grup",P={},R={},posts=[],reps=[],msgs=[],on=new Set(),room=null,sub=null,cur=null,cat="Semua",err="Menyambung…";
+const CAT=["Gaming","Belajar","Jual beli","Hiburan","Komuniti","Lain-lain"];
+function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)}
+const name=id=>String(P[id]?.name||"Ahli").slice(0,24),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const rank=id=>{const r=R[id]||{};return[r.boss&&"👑 Pengasas",r.admin&&"🛠 Admin",r.mod&&"🛡 Mod",r.vip&&"⭐ VIP",r.ok&&"✔️ Sah",r.title&&"🏷 "+r.title,r.muted&&"🔇",r.banned&&"⛔"].filter(Boolean).join(" · ")||"Ahli"};
+const can=()=>me&&!R[me]?.muted&&!R[me]?.banned;
+const write=async f=>{try{await f();return true}catch(e){toast("Tidak berjaya. Anda mungkin disekat.");return false}};
+const row=(id,click)=>h("div",{class:"pr",onclick:click||(()=>sheet(row(id,()=>{}),h("p",{text:P[id]?.bio||"Belum ada bio."})))},h("div",{class:"av",text:name(id)[0].toUpperCase()}),h("div",{},h("b",{text:name(id)+(on.has(id)?" 🟢":"")}),h("div",{class:"meta",text:rank(id)})));
+const shut=()=>$("#sheet").hidden=true;
+function sheet(...k){$("#box").replaceChildren(...k,h("div",{class:"act"},btn("Tutup",shut,1)));$("#sheet").hidden=false}
+$("#sheet").onclick=e=>{if(e.target.id==="sheet")shut()};
+
+/* hantar grup */
+const fT=h("input",{maxlength:"60",placeholder:"Nama grup"}),fD=h("textarea",{rows:"3",maxlength:"300",placeholder:"Penerangan ringkas"}),fL=h("input",{type:"url",placeholder:"Pautan https:// (pilihan)"}),fC=h("select",{},CAT.map(c=>h("option",{text:c}))),fF=h("input",{type:"file",accept:"image/*,video/*"});
+const fGo=btn("Hantar",async()=>{
+ const t=fT.value.trim(),l=fL.value.trim(),f=fF.files[0];
+ if(t.length<3)return toast("Isi nama grup (minimum 3 huruf)");
+ if(l&&!/^https:\/\/\S+$/.test(l))return toast("Pautan mesti bermula https://");
+ if(f&&f.size>32*1048576)return toast("Fail maksimum 32MB");
+ fGo.disabled=true;let url="",type="";
+ try{if(f){url=(await as.upload(f)).url;type=f.type.startsWith("video")?"v":"i"}
+  const id=uid();if(await write(()=>db.doc("posts/"+id).set({id,by:me,title:t,text:fD.value.trim(),link:l,cat:fC.value,url,type,ts:Date.now()}))){fT.value=fD.value=fL.value=fF.value="";shut();go("grup")}}
+ catch(e){toast("Muat naik gagal. Cuba lagi.")}
+ fGo.disabled=false});
+
+/* senarai grup */
+const q=h("input",{type:"search",placeholder:"🔍 Cari grup…"}),cats=h("div",{class:"sl"}),news=h("div"),list=h("div"),none=h("p",{class:"meta"}),cache={};
+q.oninput=()=>drawGroups();
+function card(p){
+ let sure=false;const del=btn("Padam",async()=>{if(!sure){sure=true;del.textContent="Pasti padam?";return}await write(()=>db.doc("posts/"+p.id).delete())},1);
+ const safe=String(p.url||"").startsWith(CONFIG.url+"/storage/");
+ return h("div",{class:"card"},row(p.by),h("h3",{text:p.title||"Hantaran"}),h("div",{class:"meta",text:(p.cat||"Komuniti")+" · "+new Date(p.ts).toLocaleDateString("ms-MY")}),h("p",{text:p.text||""}),
+  safe&&(p.type==="v"?h("video",{src:p.url,controls:"",playsinline:"",preload:"metadata"}):h("img",{src:p.url,alt:p.title||"Gambar"})),
+  h("div",{class:"act"},btn("💬 Sembang",()=>openChat(p)),/^https:\/\//.test(p.link||"")&&h("a",{class:"btn o",href:p.link,target:"_blank",rel:"noopener noreferrer",text:"Sertai ↗"}),
+   p.by===me||staff?del:me&&btn("⚑ Lapor",async()=>{if(await write(async()=>{const d=db.doc("reports/"+me),x=await d.get();await d.set({posts:[...new Set([...(x.data()?.posts||[]),p.id])]})}))toast("Laporan dihantar")},1)))}
+function drawGroups(){
+ cats.replaceChildren(...["Semua",...CAT].map(c=>btn(c,()=>{cat=c;drawGroups()},c!==cat)));
+ const n=Object.values(R).find(r=>r.boss)?.news;news.replaceChildren(...(n?[h("div",{class:"card",text:"📢 "+n})]:[]));
+ const s=q.value.trim().toLowerCase(),show=posts.filter(p=>(cat==="Semua"||(p.cat||"Komuniti")===cat)&&((p.title||"")+" "+(p.text||"")).toLowerCase().includes(s));
+ const els=show.map(p=>{const k=[name(p.by),rank(p.by),on.has(p.by),staff,me].join();if(cache[p.id]?.k!==k)cache[p.id]={k,el:card(p)};return cache[p.id].el});
+ [...list.children].forEach(e=>els.includes(e)||e.remove());els.forEach((e,i)=>list.children[i]!==e&&list.insertBefore(e,list.children[i]||null));
+ none.textContent=show.length?"":"Belum ada grup. Tekan ➕ untuk hantar yang pertama."}
+
+/* sembang */
+function openChat(p){cur=p;msgs=[];$("#ct").textContent=p.title||"Hantaran";$("#chat").hidden=false;drawMsgs();sub&&sub();
+ sub=db.collection("comments").where("post","==",p.id).onSnapshot(s=>{msgs=s.docs.map(d=>d.data()).sort((a,b)=>a.ts-b.ts);drawMsgs()},()=>toast("Sembang tidak dapat dimuatkan"))}
+function drawMsgs(){const m=$("#msgs");$("#mi").disabled=$("#mb").disabled=!can();$("#mi").placeholder=can()?"Tulis mesej…":"Anda tidak boleh bersembang";
+ m.replaceChildren(...(msgs.length?msgs.map(x=>h("div",{class:"bb"+(x.by===me?" me":"")},h("small",{text:name(x.by)+" · "+new Date(x.ts).toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"})}),h("span",{text:x.text}))):[h("p",{class:"meta",text:"Belum ada mesej. Mulakan sembang!"})]));m.scrollTop=m.scrollHeight}
+async function say(){const i=$("#mi"),t=i.value.trim();if(!t||!can())return;i.value="";const id=uid();if(!await write(()=>db.doc("comments/"+id).set({id,post:cur.id,by:me,text:t,ts:Date.now()})))i.value=t}
+$("#mb").onclick=say;$("#mi").onkeydown=e=>{if(e.key==="Enter")say()};
+$("#back").onclick=()=>{$("#chat").hidden=true;sub&&sub();sub=cur=null};
+
+/* ahli */
+const aq=h("input",{type:"search",placeholder:"🔍 Cari username…"}),alist=h("div",{class:"card"});
+const found=s=>Object.keys(P).filter(id=>name(id).toLowerCase().includes(s.trim().toLowerCase())).sort((a,b)=>on.has(b)-on.has(a));
+const drawPeople=()=>alist.replaceChildren(...found(aq.value).map(id=>row(id)));aq.oninput=drawPeople;
+
+/* arahan */
+const C=[["🔇 Senyap","muted",true],["🔊 Buka senyap","muted",false],["⚠️ Amaran","warn",1],["✔️ Sahkan","ok",true],["✖️ Buang sah","ok",false],["🧹 Padam hantaran","wipe"],["⛔ Sekat","banned",true,1],["✅ Buka sekat","banned",false,1],["⭐ Beri VIP","vip",true,1],["➖ Buang VIP","vip",false,1],["🛡 Tag Mod","mod",true,1],["➖ Buang Mod","mod",false,1],["🏷 Gelaran","title",null,1],["♻️ Reset ahli","reset",null,1],["👑 Lantik Admin","admin",true,1],["➖ Buang Admin","admin",false,1],["📢 Pengumuman","news",null,1],["🆕 Tulis update","upd",null,1]];
+let sel=null,target=null;
+const chips=h("div",{class:"sl"}),find=h("input",{type:"search",placeholder:"🔍 Cari username…"}),slide=h("div",{class:"sl"}),extra=h("input",{maxlength:"500"}),info=h("p",{class:"meta"}),rbox=h("div");
+const run=btn("Jalankan",async()=>{
+ if(!staff||!sel)return toast("Pilih arahan");const[label,k,v]=sel,id=all(k)?me:target;
+ if(!id)return toast("Pilih username");if(!all(k)&&R[id]?.boss)return toast("Pengasas dilindungi");
+ if(k==="wipe"){for(const p of posts.filter(p=>p.by===id))if(!await write(()=>db.doc("posts/"+p.id).delete()))return}
+ else{const r={...(R[id]||{})};if(k==="reset")for(const f in r)delete r[f];else r[k]=k==="warn"?(r.warn||0)+1:v===null?extra.value.trim():v;if(!await write(()=>db.doc("roles/"+id).set(r)))return}
+ toast(label+" selesai");extra.value=""});
+function drawCmd(){
+ chips.replaceChildren(...C.filter(c=>boss||!c[3]).map(c=>btn(c[0],()=>{sel=c;drawCmd()},sel!==c)));
+ slide.replaceChildren(...found(find.value).map(id=>btn(name(id)+(on.has(id)?" 🟢":""),()=>{target=id;drawCmd()},target!==id)));
+ const k=sel?.[1];find.hidden=slide.hidden=all(k);extra.hidden=!(all(k)||k==="title");extra.placeholder=all(k)?"Tulis teks di sini":"Nama gelaran";
+ info.textContent=sel?sel[0]+(all(k)?"":" → "+(target?name(target):"pilih username")):"Pilih arahan, kemudian slide atau cari username.";
+ const open=posts.filter(p=>reps.some(r=>(r.posts||[]).includes(p.id)));rbox.replaceChildren(h("h3",{text:"⚑ Laporan ("+open.length+")"}),...open.map(p=>h("div",{class:"card"},h("b",{text:p.title||"Hantaran"}),h("div",{class:"act"},btn("Lihat",()=>openChat(p),1),btn("Padam grup",()=>write(()=>db.doc("posts/"+p.id).delete()))))))}
+find.oninput=drawCmd;
+
+/* profil */
+const nm=h("input",{maxlength:"24",placeholder:"Username"}),bio=h("textarea",{rows:"2",maxlength:"120",placeholder:"Tentang saya"}),mine=h("div",{class:"card"});
+const keep=btn("Simpan profil",async()=>{const n=nm.value.trim();if(n.length<3)return toast("Minimum 3 huruf");
+ if(Object.keys(P).some(i=>i!==me&&name(i).toLowerCase()===n.toLowerCase()))return toast("Username sudah digunakan");
+ if(await write(()=>db.doc("people/"+me).set({name:n,bio:bio.value.trim()})))toast("Profil disimpan")});
+const drawMe=()=>mine.replaceChildren(row(me),h("div",{class:"meta",text:posts.filter(p=>p.by===me).length+" grup · "+(R[me]?.warn||0)+" amaran"+(staff&&!boss?" · Admin":"")}));
+
+const PAGES={grup:["🏠","Grup",[q,cats,news,list,none],drawGroups],ahli:["👥","Ahli",[aq,alist],drawPeople],baru:["➕","Hantar"],arahan:["⚡","Arahan",[chips,find,slide,extra,info,run,rbox],drawCmd],profil:["👤","Profil",[mine,nm,bio,keep],drawMe]};
+function all(k){return k==="news"||k==="upd"}
+function draw(){$("#onl").textContent=on.size?"🟢 "+on.size+" online":"";if(db&&(me||tab==="grup"))PAGES[tab][3]();if(cur)drawMsgs()}
+function nav(){$("#nav").replaceChildren(...Object.entries(PAGES).filter(([k])=>k!=="arahan"||staff).map(([k,[i,t]])=>h("button",{class:k===tab?"on":"",onclick:()=>go(k)},h("div",{text:i}),t)))}
+function go(k){
+ if(k==="baru")return can()?sheet(h("h3",{text:"Hantar grup"}),fT,fD,fC,fL,h("div",{class:"meta",text:"Gambar atau video (pilihan)"}),fF,fGo):toast(me?"Anda tidak boleh menghantar":"Log masuk dahulu");
+ tab=k;nav();const ok=db&&(me||k==="grup");$("#main").replaceChildren(...(ok?PAGES[k][2]:[h("p",{class:"meta",text:db?"Log masuk untuk guna bahagian ini.":err})]));
+ if(k==="profil"&&me){nm.value=P[me]?.name||"";bio.value=P[me]?.bio||""}draw()}
+go("grup");
+(async()=>{try{
+ db=await claude.use("db");if(!db){err="Log masuk untuk melihat grup.";return go(tab)}
+ as=await claude.use("assets");const u=await claude.use("user");
+ if(u){me=await u.id();boss=await u.isOwner();staff=boss||await u.canEdit()}
+ const watch=(ref,f)=>ref.onSnapshot(s=>{f(s.docs);draw()},()=>toast("Data tidak dapat dimuatkan"));
+ const map=d=>Object.fromEntries(d.map(x=>[x.id,x.data()]));
+ watch(db.collection("people"),d=>P=map(d));watch(db.collection("roles"),d=>R=map(d));
+ watch(db.collection("posts").orderBy("ts","desc").limit(100),d=>posts=d.map(x=>x.data()));
+ if(staff)watch(db.collection("reports"),d=>reps=d.map(x=>x.data()));
+ go(tab);
+ if(me){const ref=db.doc("people/"+me),s=await ref.get();if(!s.exists&&!s.metadata?.fromCache)await write(()=>ref.set({name:"Ahli-"+me.slice(-4),bio:""}));
+  if(boss){const b=db.doc("roles/"+me),r=await b.get();if(!r.data()?.boss)await write(()=>b.set({...(r.data()||{}),boss:true}))}}
+ room=await claude.use("room");if(room){room.onPeers(({peers})=>{on=new Set(peers.map(p=>p.presence?.uid).filter(Boolean));draw()});if(me)room.presence({uid:me}).catch(()=>{})}
+}catch(e){db=null;err="Gagal: "+(e.message||e.code||e);go(tab)}})();
+</script><script>
+/* v3: popup berita dan tetapan */
+const VER="3",BARU="• Popup berita, boleh dibuka semula dengan 📰\n• Tetapan ⚙️: tema, saiz tulisan, kata laluan\n• Butang Keluar kini dalam Tetapan";
+const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem("gh."+k);localStorage.setItem("gh."+k,v)}catch(e){}return null};
+const bossDoc=()=>Object.values(R).find(r=>r.boss)||{},newsKey=()=>[VER,bossDoc().news||"",bossDoc().upd||""].join("|");
+const sheet0=sheet;sheet=(...k)=>{$("#sheet").classList.remove("mid");sheet0(...k)};
+function popup(){const b=bossDoc();pref("seen",newsKey());
+ sheet(h("h3",{text:"📰 Berita GrupHub"}),h("div",{class:"card"},h("b",{text:"📢 Pengumuman"}),h("p",{class:"pl",text:b.news||"Tiada pengumuman buat masa ini."})),
+  h("div",{class:"card"},h("b",{text:"🆕 Update terbaru"}),h("p",{class:"pl",text:(b.upd?b.upd+"\n\n":"")+BARU})));
+ $("#sheet").classList.add("mid")}
+function look(){const t=pref("tema"),r=document.documentElement,n=+pref("saiz")||15;
+ if(t==="light"||t==="dark")r.setAttribute("data-theme",t);else r.removeAttribute("data-theme");
+ r.style.fontSize=n*16/15+"px";document.body.style.fontSize=n+"px"}
+let akaun=null;
+function tetapan(){
+ const pick=(k,def,list)=>h("div",{class:"act"},list.map(([t,v])=>btn(t,()=>{pref(k,v);look();tetapan()},(pref(k)||def)!==v)));
+ const pw=h("input",{type:"password",placeholder:"Kata laluan baharu (6+)"});
+ sheet(h("h3",{text:"⚙️ Tetapan"}),h("b",{text:"Tema"}),pick("tema","auto",[["Auto","auto"],["Cerah","light"],["Gelap","dark"]]),
+  h("p",{}),h("b",{text:"Saiz tulisan"}),pick("saiz","15",[["Kecil","14"],["Biasa","15"],["Besar","17"]]),
+  h("p",{}),h("b",{text:"Popup berita semasa buka"}),pick("popup","on",[["Hidup","on"],["Mati","off"]]),
+  h("p",{}),h("b",{text:"Akaun"}),...(akaun?.me?[pw,h("div",{class:"act"},btn("Tukar kata laluan",async()=>{if(pw.value.length<6)return toast("Minimum 6 aksara");const r=await akaun.pass(pw.value);if(r.error)return toast(r.error.message);pw.value="";toast("Kata laluan ditukar")}),btn("Profil",()=>{shut();go("profil")},1),btn("Keluar",akaun.out,1))]:[h("div",{class:"act"},btn("Log masuk",()=>akaun?.form()))]))}
+const hd=h("div",{class:"hd"},$("#onl"),h("button",{class:"btn o",text:"📰","aria-label":"Berita",onclick:popup}),h("button",{class:"btn o",text:"⚙️","aria-label":"Tetapan",onclick:tetapan}));
+$("header").append(hd);look();
+window.authReady&&window.authReady.then(a=>{akaun=a;if(!a.me)hd.append(btn("Log masuk",a.form))});
+let cuba=0;const tunggu=setInterval(()=>{if(!Object.keys(R).length&&++cuba<12)return;clearInterval(tunggu);
+ if(pref("popup")!=="off"&&pref("seen")!==newsKey()&&$("#sheet").hidden!==false&&$("#chat").hidden!==false)popup()},300);
+</script>
+</body></html>
