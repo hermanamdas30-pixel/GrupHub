@@ -9,7 +9,7 @@ jobs:
     steps:
       - name: Hantar mesej
         env:
-          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          WEBHOOK: $https://discord.com/api/webhooks/1584966832945897616/Pk-lg2GheMuZuIUvvFCznJmid9UJtxe1nEXtIvq3b20v2A9EqK6sQmGzG6AmW9OB35lt
           MSG: ${{ github.event.head_commit.message }}
         run: |
           OWNER="${GITHUB_REPOSITORY_OWNER,,}"
