@@ -39,6 +39,11 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;background:var
 :focus-visible{outline:3px solid var(--ac2);outline-offset:2px}
 .card h3{line-height:1.3}.sl{scrollbar-width:none}
 nav{justify-content:center}nav button{max-width:160px}
+#sheet.mid .box.paper{max-width:520px;background:#f4f0e4;color:#1c1a17;border-radius:4px;font-family:Georgia,"Times New Roman",serif;--fg:#1c1a17;--line:#1c1a17}
+.paper h2{margin:0;text-align:center;font-size:2rem;line-height:1.1}
+.paper .date{text-align:center;border-block:3px double #1c1a17;padding:4px 0;margin:8px 0 12px;font-size:.85rem}
+.paper h3{margin:12px 0 4px;font-size:1.25rem;line-height:1.25}
+.paper article+article{border-top:1px solid #1c1a17;margin-top:12px}
 </style></head><body>
 <header><b class="logo">Grup<span>Hub</span></b><span class="meta" id="onl"></span></header>
 <main id="main"></main><nav id="nav"></nav>
@@ -196,14 +201,15 @@ go("grup");
 }catch(e){db=null;err="Gagal: "+(e.message||e.code||e);go(tab)}})();
 </script><script>
 /* v3: popup berita dan tetapan */
-const VER="4",BARU="• Butang Kongsi pada setiap grup\n• Paparan lebih kemas\n• Mesej log masuk dalam Bahasa Melayu\n• Popup berita, boleh dibuka semula dengan 📰\n• Tetapan ⚙️: tema, saiz tulisan, kata laluan\n• Butang Keluar kini dalam Tetapan";
+const VER="5",BARU="• Surat khabar muncul sendiri bila ada update\n• Butang Kongsi pada setiap grup\n• Paparan lebih kemas\n• Mesej log masuk dalam Bahasa Melayu\n• Popup berita, boleh dibuka semula dengan 📰\n• Tetapan ⚙️: tema, saiz tulisan, kata laluan\n• Butang Keluar kini dalam Tetapan";
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem("gh."+k);localStorage.setItem("gh."+k,v)}catch(e){}return null};
 const bossDoc=()=>Object.values(R).find(r=>r.boss)||{},newsKey=()=>[VER,bossDoc().news||"",bossDoc().upd||""].join("|");
-const sheet0=sheet;sheet=(...k)=>{$("#sheet").classList.remove("mid");sheet0(...k)};
+const sheet0=sheet;sheet=(...k)=>{$("#sheet").classList.remove("mid");$("#box").classList.remove("paper");sheet0(...k)};
 function popup(){const b=bossDoc();pref("seen",newsKey());
- sheet(h("h3",{text:"📰 Berita GrupHub"}),h("div",{class:"card"},h("b",{text:"📢 Pengumuman"}),h("p",{class:"pl",text:b.news||"Tiada pengumuman buat masa ini."})),
-  h("div",{class:"card"},h("b",{text:"🆕 Update terbaru"}),h("p",{class:"pl",text:(b.upd?b.upd+"\n\n":"")+BARU})));
- $("#sheet").classList.add("mid")}
+ const story=(t,x)=>h("article",{},h("h3",{text:t}),h("div",{class:"pl",text:x}));
+ sheet(h("h2",{text:"Warta GrupHub"}),h("div",{class:"date",text:new Date().toLocaleDateString("ms-MY",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}),
+  story("Pengumuman",b.news||"Tiada pengumuman buat masa ini."),story("Apa yang baharu",(b.upd?b.upd+"\n\n":"")+BARU));
+ $("#sheet").classList.add("mid");$("#box").classList.add("paper")}
 function look(){const t=pref("tema"),r=document.documentElement,n=+pref("saiz")||15;
  if(t==="light"||t==="dark")r.setAttribute("data-theme",t);else r.removeAttribute("data-theme");
  r.style.fontSize=n*16/15+"px";document.body.style.fontSize=n+"px"}
@@ -218,8 +224,14 @@ function tetapan(){
 const hd=h("div",{class:"hd"},$("#onl"),h("button",{class:"btn o",text:"📰","aria-label":"Berita",onclick:popup}),h("button",{class:"btn o",text:"⚙️","aria-label":"Tetapan",onclick:tetapan}));
 $("header").append(hd);look();
 window.authReady&&window.authReady.then(a=>{akaun=a;if(!a.me)hd.append(btn("Log masuk",a.form))});
-let cuba=0;const tunggu=setInterval(()=>{if(!Object.keys(R).length&&++cuba<12)return;clearInterval(tunggu);
- if(pref("popup")!=="off"&&pref("seen")!==newsKey()&&$("#sheet").hidden!==false&&$("#chat").hidden!==false)popup()},300);
+/* papar surat khabar secara automatik */
+const free=()=>$("#sheet").hidden&&$("#chat").hidden;
+let cuba=0;setInterval(()=>{if(!Object.keys(R).length&&++cuba<12)return;
+ if(pref("popup")!=="off"&&pref("seen")!==newsKey()&&free())popup()},1000);
+/* kesan versi website baharu */
+async function semakVersi(){try{const t=await(await fetch(location.pathname,{cache:"no-store"})).text(),v=t.match(/const VER="(\d+)"/)?.[1];
+ if(v&&v!==VER&&free())sheet(h("h3",{text:"Versi baharu GrupHub tersedia"}),h("div",{class:"act"},btn("Muat semula",()=>location.replace(location.pathname+"?v="+v))))}catch(e){}}
+setInterval(semakVersi,300000);
 addEventListener("offline",()=>toast("Tiada sambungan internet"));
 addEventListener("online",()=>toast("Sambungan kembali"));
 </script>
