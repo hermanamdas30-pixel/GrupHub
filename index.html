@@ -69,7 +69,9 @@ const query=(col,o={})=>({
    if(o.where)q=q.eq("data->>"+o.where[0],o.where[1]);if(o.order)q=q.order("data->"+o.order[0],{ascending:o.order[1]!=="desc"});if(o.limit)q=q.limit(o.limit);
    const{data,error}=await q;if(k!==n)return;if(error)return bad&&bad(error);cb({docs:data.map(r=>({id:r.id,data:()=>r.data}))})}};
   subs.add(s);listen();s.load();return()=>{n++;subs.delete(s)}}});
-const db={collection:query,doc(path){const[col,id]=path.split("/");return{
+const db={collection:query,
+wipe:async u=>ok(await sb.from("docs").delete().eq("col","posts").eq("data->>by",u).select("data")).map(r=>r.data.url),
+buang:async url=>{const f=String(url||"").split("/media/")[1];if(f)ok(await sb.storage.from("media").remove([f]))},doc(path){const[col,id]=path.split("/");return{
  get:async()=>{const d=ok(await sb.from("docs").select("data").match({col,id}).maybeSingle());return{exists:!!d,data:()=>d?.data,metadata:{fromCache:false}}},
  set:async data=>{ok(await sb.from("docs").upsert({col,id,data}))},
  delete:async()=>{if(!ok(await sb.from("docs").delete().match({col,id}).select()).length)throw 0}}}};
@@ -84,7 +86,7 @@ const BM={"Invalid login credentials":"E-mel atau kata laluan salah","User alrea
 const done=r=>{if(r.error)return toast(BM[r.error.message]||r.error.message);if(r.data.session===null)return toast("Semak e-mel untuk pengesahan");location.reload()};
 function form(){const m=h("input",{type:"email",placeholder:"E-mel"}),p=h("input",{type:"password",placeholder:"Kata laluan (6+)"}),v=()=>({email:m.value.trim(),password:p.value}),go_=async(f)=>{if(!m.value.includes("@")||p.value.length<6)return toast("Isi e-mel dan kata laluan (6+)");done(await sb.auth[f](v()))};
  p.onkeydown=e=>{if(e.key==="Enter")go_("signInWithPassword")};
- sheet(h("h3",{text:"Masuk / Daftar"}),m,p,h("div",{class:"act"},btn("Log masuk",()=>go_("signInWithPassword")),btn("Daftar",()=>go_("signUp"),1)))}
+ sheet(h("h3",{text:"Masuk / Daftar"}),m,p,h("div",{class:"act"},btn("Log masuk",()=>go_("signInWithPassword")),btn("Daftar",()=>go_("signUp"),1),btn("Lupa kata laluan",async()=>{const e=m.value.trim();if(!e.includes("@"))return toast("Isi e-mel dahulu");const r=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});toast(r.error?r.error.message:"Semak e-mel anda")},1)))}
 window.authReady=ready.then(()=>({me,form,out:async()=>{await sb.auth.signOut();location.reload()},pass:p=>sb.auth.updateUser({password:p})}));
 })();
 </script>
@@ -122,8 +124,9 @@ q.oninput=()=>drawGroups();
 async function share(p){const url=/^https:\/\//.test(p.link||"")?p.link:location.origin+location.pathname;
  try{if(navigator.share)await navigator.share({title:p.title,text:p.title+" – GrupHub",url});else{await navigator.clipboard.writeText(url);toast("Pautan disalin")}}
  catch(e){if(e.name!=="AbortError")toast("Tidak dapat berkongsi")}}
+async function padam(p){await db.doc("posts/"+p.id).delete();await db.buang(p.url)}
 function card(p){
- let sure=false;const del=btn("Padam",async()=>{if(!sure){sure=true;del.textContent="Pasti padam?";return}await write(()=>db.doc("posts/"+p.id).delete())},1);
+ let sure=false;const del=btn("Padam",async()=>{if(!sure){sure=true;del.textContent="Pasti padam?";return}await write(()=>padam(p))},1);
  const safe=String(p.url||"").startsWith(CONFIG.url+"/storage/");
  return h("div",{class:"card"},row(p.by),h("h3",{text:p.title||"Hantaran"}),h("div",{class:"meta",text:(p.cat||"Komuniti")+" · "+new Date(p.ts).toLocaleDateString("ms-MY")}),h("p",{text:p.text||""}),
   safe&&(p.type==="v"?h("video",{src:p.url,controls:"",playsinline:"",preload:"metadata"}):h("img",{src:p.url,alt:p.title||"Gambar"})),
@@ -158,7 +161,7 @@ const chips=h("div",{class:"sl"}),find=h("input",{type:"search",placeholder:"�
 const run=btn("Jalankan",async()=>{
  if(!staff||!sel)return toast("Pilih arahan");const[label,k,v]=sel,id=all(k)?me:target;
  if(!id)return toast("Pilih username");if(!all(k)&&R[id]?.boss)return toast("Pengasas dilindungi");
- if(k==="wipe"){for(const p of posts.filter(p=>p.by===id))if(!await write(()=>db.doc("posts/"+p.id).delete()))return}
+ if(k==="wipe"){if(!await write(async()=>{for(const u of await db.wipe(id))await db.buang(u)}))return}
  else{const r={...(R[id]||{})};if(k==="reset")for(const f in r)delete r[f];else r[k]=k==="warn"?(r.warn||0)+1:v===null?extra.value.trim():v;if(!await write(()=>db.doc("roles/"+id).set(r)))return}
  toast(label+" selesai");extra.value=""});
 function drawCmd(){
@@ -166,7 +169,7 @@ function drawCmd(){
  slide.replaceChildren(...found(find.value).map(id=>btn(name(id)+(on.has(id)?" 🟢":""),()=>{target=id;drawCmd()},target!==id)));
  const k=sel?.[1];find.hidden=slide.hidden=all(k);extra.hidden=!(all(k)||k==="title");extra.placeholder=all(k)?"Tulis teks di sini":"Nama gelaran";
  info.textContent=sel?sel[0]+(all(k)?"":" → "+(target?name(target):"pilih username")):"Pilih arahan, kemudian slide atau cari username.";
- const open=posts.filter(p=>reps.some(r=>(r.posts||[]).includes(p.id)));rbox.replaceChildren(h("h3",{text:"⚑ Laporan ("+open.length+")"}),...open.map(p=>h("div",{class:"card"},h("b",{text:p.title||"Hantaran"}),h("div",{class:"act"},btn("Lihat",()=>openChat(p),1),btn("Padam grup",()=>write(()=>db.doc("posts/"+p.id).delete()))))))}
+ const open=posts.filter(p=>reps.some(r=>(r.posts||[]).includes(p.id)));rbox.replaceChildren(h("h3",{text:"⚑ Laporan ("+open.length+")"}),...open.map(p=>h("div",{class:"card"},h("b",{text:p.title||"Hantaran"}),h("div",{class:"act"},btn("Lihat",()=>openChat(p),1),btn("Padam grup",()=>write(()=>padam(p)))))))}
 find.oninput=drawCmd;
 
 /* profil */
@@ -201,7 +204,7 @@ go("grup");
 }catch(e){db=null;err="Gagal: "+(e.message||e.code||e);go(tab)}})();
 </script><script>
 /* v3: popup berita dan tetapan */
-const VER="5",BARU="• Surat khabar muncul sendiri bila ada update\n• Butang Kongsi pada setiap grup\n• Paparan lebih kemas\n• Mesej log masuk dalam Bahasa Melayu\n• Popup berita, boleh dibuka semula dengan 📰\n• Tetapan ⚙️: tema, saiz tulisan, kata laluan\n• Butang Keluar kini dalam Tetapan";
+const VER="6",BARU="• Lupa kata laluan\n• Keselamatan dipertingkatkan\n• Surat khabar muncul sendiri bila ada update\n• Butang Kongsi pada setiap grup\n• Paparan lebih kemas\n• Mesej log masuk dalam Bahasa Melayu\n• Popup berita, boleh dibuka semula dengan 📰\n• Tetapan ⚙️: tema, saiz tulisan, kata laluan\n• Butang Keluar kini dalam Tetapan";
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem("gh."+k);localStorage.setItem("gh."+k,v)}catch(e){}return null};
 const bossDoc=()=>Object.values(R).find(r=>r.boss)||{},newsKey=()=>[VER,bossDoc().news||"",bossDoc().upd||""].join("|");
 const sheet0=sheet;sheet=(...k)=>{$("#sheet").classList.remove("mid");$("#box").classList.remove("paper");sheet0(...k)};
