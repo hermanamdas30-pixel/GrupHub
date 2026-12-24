@@ -204,7 +204,7 @@ go("grup");
 }catch(e){db=null;err="Gagal: "+(e.message||e.code||e);go(tab)}})();
 </script><script>
 /* v3: popup berita dan tetapan */
-const VER="6",BARU="• Lupa kata laluan\n• Keselamatan dipertingkatkan\n• Surat khabar muncul sendiri bila ada update\n• Butang Kongsi pada setiap grup\n• Paparan lebih kemas\n• Mesej log masuk dalam Bahasa Melayu\n• Popup berita, boleh dibuka semula dengan 📰\n• Tetapan ⚙️: tema, saiz tulisan, kata laluan\n• Butang Keluar kini dalam Tetapan";
+const VER="8",BARU="• Pilihan bahasa dalam Tetapan ⚙️, boleh dicari\n• Lupa kata laluan\n• Keselamatan dipertingkatkan\n• Surat khabar muncul sendiri bila ada update\n• Butang Kongsi pada setiap grup\n• Paparan lebih kemas\n• Mesej log masuk dalam Bahasa Melayu\n• Popup berita, boleh dibuka semula dengan 📰\n• Tetapan ⚙️: tema, saiz tulisan, kata laluan\n• Butang Keluar kini dalam Tetapan";
 const pref=(k,v)=>{try{if(v===undefined)return localStorage.getItem("gh."+k);localStorage.setItem("gh."+k,v)}catch(e){}return null};
 const bossDoc=()=>Object.values(R).find(r=>r.boss)||{},newsKey=()=>[VER,bossDoc().news||"",bossDoc().upd||""].join("|");
 const sheet0=sheet;sheet=(...k)=>{$("#sheet").classList.remove("mid");$("#box").classList.remove("paper");sheet0(...k)};
@@ -223,7 +223,7 @@ function tetapan(){
  sheet(h("h3",{text:"⚙️ Tetapan"}),h("b",{text:"Tema"}),pick("tema","auto",[["Auto","auto"],["Cerah","light"],["Gelap","dark"]]),
   h("p",{}),h("b",{text:"Saiz tulisan"}),pick("saiz","15",[["Kecil","14"],["Biasa","15"],["Besar","17"]]),
   h("p",{}),h("b",{text:"Popup berita semasa buka"}),pick("popup","on",[["Hidup","on"],["Mati","off"]]),
-  h("p",{}),h("b",{text:"Akaun"}),...(akaun?.me?[pw,h("div",{class:"act"},btn("Tukar kata laluan",async()=>{if(pw.value.length<6)return toast("Minimum 6 aksara");const r=await akaun.pass(pw.value);if(r.error)return toast(r.error.message);pw.value="";toast("Kata laluan ditukar")}),btn("Profil",()=>{shut();go("profil")},1),btn("Keluar",akaun.out,1))]:[h("div",{class:"act"},btn("Log masuk",()=>akaun?.form()))]))}
+  h("p",{}),window.bahasaUI?.(),h("p",{}),h("b",{text:"Akaun"}),...(akaun?.me?[pw,h("div",{class:"act"},btn("Tukar kata laluan",async()=>{if(pw.value.length<6)return toast("Minimum 6 aksara");const r=await akaun.pass(pw.value);if(r.error)return toast(r.error.message);pw.value="";toast("Kata laluan ditukar")}),btn("Profil",()=>{shut();go("profil")},1),btn("Keluar",akaun.out,1))]:[h("div",{class:"act"},btn("Log masuk",()=>akaun?.form()))]))}
 const hd=h("div",{class:"hd"},$("#onl"),h("button",{class:"btn o",text:"📰","aria-label":"Berita",onclick:popup}),h("button",{class:"btn o",text:"⚙️","aria-label":"Tetapan",onclick:tetapan}));
 $("header").append(hd);look();
 window.authReady&&window.authReady.then(a=>{akaun=a;if(!a.me)hd.append(btn("Log masuk",a.form))});
@@ -237,5 +237,59 @@ async function semakVersi(){try{const t=await(await fetch(location.pathname,{cac
 setInterval(semakVersi,300000);
 addEventListener("offline",()=>toast("Tiada sambungan internet"));
 addEventListener("online",()=>toast("Sambungan kembali"));
+</script>
+<script>
+/* pilihan bahasa */
+(()=>{
+const NAMA={ms:"Bahasa Melayu",id:"Bahasa Indonesia",en:"English",zh:"中文",ja:"日本語",hi:"हिन्दी",ar:"العربية",fr:"Français",de:"Deutsch",es:"Español",pt:"Português",sw:"Kiswahili"};
+const BENUA=[["Asia",["ms","id","zh","ja","hi","ar"]],["Eropah",["en","fr","de","es","pt"]],["Afrika",["ar","sw","fr","en"]],["Amerika Utara",["en","es","fr"]],["Amerika Selatan",["es","pt"]],["Oceania",["en"]],["Antartika",["en"]]];
+const L=["id","en","zh","ja","hi","ar","fr","de","es","pt","sw"];
+const T=`Grup|Grup|Groups|群组|グループ|समूह|المجموعات|Groupes|Gruppen|Grupos|Grupos|Vikundi
+Ahli|Anggota|Members|成员|メンバー|सदस्य|الأعضاء|Membres|Mitglieder|Miembros|Membros|Wanachama
+Hantar|Kirim|Post|发布|投稿|पोस्ट|نشر|Publier|Posten|Publicar|Publicar|Tuma
+Arahan|Perintah|Commands|指令|コマンド|आदेश|الأوامر|Commandes|Befehle|Comandos|Comandos|Amri
+Profil|Profil|Profile|个人资料|プロフィール|प्रोफ़ाइल|الملف الشخصي|Profil|Profil|Perfil|Perfil|Wasifu
+Semua|Semua|All|全部|すべて|सभी|الكل|Tout|Alle|Todo|Tudo|Zote
+Gaming|Gaming|Gaming|游戏|ゲーム|गेमिंग|ألعاب|Jeux|Gaming|Juegos|Jogos|Michezo
+Belajar|Belajar|Study|学习|勉強|पढ़ाई|دراسة|Études|Lernen|Estudio|Estudo|Masomo
+Jual beli|Jual beli|Buy & sell|买卖|売買|खरीद-बिक्री|بيع وشراء|Achat-vente|Handel|Compraventa|Compra e venda|Biashara
+Hiburan|Hiburan|Entertainment|娱乐|娯楽|मनोरंजन|ترفيه|Divertissement|Unterhaltung|Entretenimiento|Entretenimento|Burudani
+Komuniti|Komunitas|Community|社区|コミュニティ|समुदाय|مجتمع|Communauté|Community|Comunidad|Comunidade|Jumuiya
+Lain-lain|Lainnya|Other|其他|その他|अन्य|أخرى|Autres|Sonstiges|Otros|Outros|Nyingine
+💬 Sembang|💬 Obrolan|💬 Chat|💬 聊天|💬 チャット|💬 चैट|💬 دردشة|💬 Discuter|💬 Chat|💬 Chat|💬 Conversar|💬 Soga
+🔗 Kongsi|🔗 Bagikan|🔗 Share|🔗 分享|🔗 共有|🔗 साझा करें|🔗 مشاركة|🔗 Partager|🔗 Teilen|🔗 Compartir|🔗 Partilhar|🔗 Shiriki
+Sertai ↗|Gabung ↗|Join ↗|加入 ↗|参加 ↗|जुड़ें ↗|انضم ↗|Rejoindre ↗|Beitreten ↗|Unirse ↗|Entrar ↗|Jiunge ↗
+Padam|Hapus|Delete|删除|削除|हटाएँ|حذف|Supprimer|Löschen|Eliminar|Apagar|Futa
+⚑ Lapor|⚑ Laporkan|⚑ Report|⚑ 举报|⚑ 通報|⚑ रिपोर्ट|⚑ إبلاغ|⚑ Signaler|⚑ Melden|⚑ Denunciar|⚑ Denunciar|⚑ Ripoti
+Tutup|Tutup|Close|关闭|閉じる|बंद करें|إغلاق|Fermer|Schließen|Cerrar|Fechar|Funga
+Log masuk|Masuk|Log in|登录|ログイン|लॉग इन|تسجيل الدخول|Connexion|Anmelden|Entrar|Entrar|Ingia
+Daftar|Daftar|Sign up|注册|登録|साइन अप|إنشاء حساب|S’inscrire|Registrieren|Registrarse|Registar|Jisajili
+Simpan profil|Simpan profil|Save profile|保存资料|保存|प्रोफ़ाइल सहेजें|حفظ الملف|Enregistrer|Speichern|Guardar|Guardar|Hifadhi
+🔍 Cari grup…|🔍 Cari grup…|🔍 Search groups…|🔍 搜索群组…|🔍 グループ検索…|🔍 समूह खोजें…|🔍 ابحث…|🔍 Chercher…|🔍 Gruppen suchen…|🔍 Buscar grupos…|🔍 Procurar grupos…|🔍 Tafuta vikundi…
+Tulis mesej…|Tulis pesan…|Write a message…|输入消息…|メッセージ…|संदेश लिखें…|اكتب رسالة…|Écrire…|Nachricht…|Escribe…|Escreva…|Andika ujumbe…`;
+let kod="ms";try{kod=localStorage.getItem("gh.bahasa")||"ms"}catch(e){}
+function pilih(c){try{localStorage.setItem("gh.bahasa",c)}catch(e){}location.reload()}
+const CARI={ms:"melayu malay",id:"indonesia",en:"inggeris english",zh:"cina chinese mandarin",ja:"jepun japanese",hi:"india hindi",ar:"arab arabic",fr:"perancis french",de:"jerman german",es:"sepanyol spanish",pt:"portugis portuguese",sw:"swahili"};
+window.bahasaUI=()=>{
+ const senarai=h("div",{style:"max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:8px"});
+ const cari=h("input",{type:"search",placeholder:"🔍 Cari bahasa / benua…"});
+ const lukis=()=>{const q=cari.value.trim().toLowerCase();
+  const els=BENUA.flatMap(([b,s])=>{const ada=s.filter(c=>(b+" "+NAMA[c]+" "+CARI[c]).toLowerCase().includes(q));
+   return ada.length?[h("b",{class:"meta",text:b}),...ada.map(c=>h("button",{class:"btn"+(c===kod?"":" o"),style:"display:block;width:100%;margin:4px 0;text-align:left",text:NAMA[c],onclick:()=>pilih(c)}))]:[]});
+  senarai.replaceChildren(...(els.length?els:[h("p",{class:"meta",text:"Bahasa tidak dijumpai"})]))};
+ cari.oninput=lukis;lukis();
+ return h("div",{},h("b",{text:"🌐 Bahasa / Language"}),cari,senarai)};
+const i=L.indexOf(kod);if(i<0)return;
+const D=Object.fromEntries(T.split("\n").map(r=>{const a=r.split("|");return[a[0],a[i+1]]}));
+document.documentElement.lang=kod;if(kod==="ar")document.documentElement.dir="rtl";
+const tukar=()=>{
+ /* nilai kategori kekal dalam Melayu */
+ document.querySelectorAll("option").forEach(o=>{if(!o.hasAttribute("value"))o.value=o.text});
+ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ for(let n;n=w.nextNode();){const p=n.parentElement;if(!p.closest("script,.card h3,.card p,.pr b,.bb,#ct,.pl")&&Object.hasOwn(D,n.nodeValue))n.nodeValue=D[n.nodeValue]}
+ document.querySelectorAll("[placeholder]").forEach(e=>{const t=D[e.placeholder];if(t&&t!==e.placeholder)e.placeholder=t})};
+new MutationObserver(tukar).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["placeholder"]});
+tukar();
+})();
 </script>
 </body></html>
